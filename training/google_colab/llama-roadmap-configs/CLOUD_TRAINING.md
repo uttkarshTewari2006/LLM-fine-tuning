@@ -73,11 +73,8 @@ drive.mount("/content/drive")
 Dependency cell:
 
 ```bash
-pip uninstall -y torchvision torchaudio torchtext
-pip install -U transformers datasets accelerate peft trl bitsandbytes pyyaml safetensors
+pip install -U torch transformers datasets accelerate peft trl bitsandbytes pyyaml
 ```
-
-Restart the Colab runtime after dependency installation if prompted, then rerun the notebook from Cell 1. The uninstall step avoids a common Colab `torchvision::nms` import crash in text-only Transformers training.
 
 Environment cell:
 

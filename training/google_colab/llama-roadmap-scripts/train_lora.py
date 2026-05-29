@@ -2,8 +2,7 @@ import argparse
 import os
 from pathlib import Path
 
-# This is a text-only fine-tune. In Colab, a broken torchvision install can make
-# Transformers fail while importing optional vision modules.
+# Text-only training: avoid optional Colab torchvision imports in Transformers.
 os.environ.setdefault("TRANSFORMERS_NO_TORCHVISION", "1")
 
 import torch
@@ -88,8 +87,6 @@ def build_sft_config(config: dict, output_dir: str) -> SFTConfig:
     if os.getenv("WANDB_DISABLED", "true").lower() == "true":
         report_to = []
 
-    bf16 = bool(training.get("bf16", torch.cuda.is_available() and torch.cuda.is_bf16_supported()))
-
     return SFTConfig(
         output_dir=output_dir,
         num_train_epochs=training.get("num_train_epochs", 1),
@@ -100,7 +97,7 @@ def build_sft_config(config: dict, output_dir: str) -> SFTConfig:
         lr_scheduler_type=training.get("lr_scheduler_type", "linear"),
         warmup_steps=training.get("warmup_steps", 20),
         weight_decay=float(training.get("weight_decay", 0.01)),
-        optim=training.get("optim", "paged_adamw_8bit"),
+        optim=training.get("optim", "adamw_torch"),
         max_grad_norm=float(training.get("max_grad_norm", 1.0)),
         eval_strategy=training.get("eval_strategy", "steps"),
         eval_steps=training.get("eval_steps", 25),
@@ -112,14 +109,13 @@ def build_sft_config(config: dict, output_dir: str) -> SFTConfig:
         logging_steps=training.get("logging_steps", 10),
         logging_strategy=training.get("logging_strategy", "steps"),
         report_to=report_to,
-        bf16=bf16,
-        fp16=not bf16,
+        bf16=bool(training.get("bf16", False)),
+        fp16=bool(training.get("fp16", False)),
         seed=training.get("seed", 42),
         dataloader_num_workers=training.get("dataloader_num_workers", 0),
         dataloader_pin_memory=training.get("dataloader_pin_memory", False),
         remove_unused_columns=False,
         gradient_checkpointing=True,
-        save_safetensors=True,
         dataset_text_field="text",
         max_length=training.get("max_seq_length", 2048),
         packing=training.get("packing", False),
@@ -145,7 +141,7 @@ def main() -> None:
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
+            bnb_4bit_compute_dtype=torch.float16,
         )
 
     model = AutoModelForCausalLM.from_pretrained(
@@ -153,11 +149,16 @@ def main() -> None:
         token=hf_token,
         device_map="auto",
         quantization_config=quantization_config,
-        torch_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
+        torch_dtype=torch.float16,
+        low_cpu_mem_usage=True,
     )
     model.config.use_cache = False
     if quantization_config is not None:
         model = prepare_model_for_kbit_training(model)
+
+    for parameter in model.parameters():
+        if parameter.dtype == torch.bfloat16:
+            parameter.data = parameter.data.to(torch.float16)
 
     peft_config = LoraConfig(
         r=lora_config.get("r", 16),

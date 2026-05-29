@@ -1,64 +1,56 @@
 # Training Configuration for SFTTrainer
-
 training:
   # Model and base setup
   model_id: "meta-llama/Llama-3.1-8B-Instruct"
-  output_dir: "/content/drive/MyDrive/llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora"
-  
+  output_dir: "/content/drive/MyDrive/LLM-fine-tuning/google_colab/llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora"
+
   # Training data
-  dataset_text_field: "instruction"  # Field name for prompts (will be formatted with input/output)
-  max_seq_length: 2048               # Llama 3.1 context window, truncate to save memory
-  packing: true                      # Pack multiple examples to minimize padding
-  
+  dataset_text_field: "text"         # add_text_field writes to "text", not "instruction"
+  max_seq_length: 1024               # halved from 2048 to cut activation memory on T4
+  packing: false                     # disabled — packing + LoRA + gradient checkpointing can OOM on T4
+
   # Training loop parameters
-  num_train_epochs: 1                # Start with 1 Colab pass; increase after smoke test
-  per_device_train_batch_size: 1     # Colab-friendly QLoRA batch size
-  per_device_eval_batch_size: 1      # Colab-friendly eval batch size
-  gradient_accumulation_steps: 8     # Effective batch size without OOM
-  
+  num_train_epochs: 1                # single pass smoke test
+  per_device_train_batch_size: 1     # minimum to stay within 15GB VRAM
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 16   # doubled to keep effective batch size at 16
+
   # Optimization
-  learning_rate: 2.0e-4              # Common QLoRA starting point
-  lr_scheduler_type: "linear"        # Linear warmup -> linear decay
-  warmup_steps: 20                   # Smaller warmup for this first dataset
-  weight_decay: 0.01                 # L2 regularization to prevent overfitting
-  
+  learning_rate: 2.0e-4
+  lr_scheduler_type: "linear"
+  warmup_steps: 20
+  weight_decay: 0.01
+
   # Optimizer
-  optim: "paged_adamw_8bit"          # Colab-friendly memory-efficient AdamW
+  optim: "adamw_torch"
   adam_beta1: 0.9
   adam_beta2: 0.999
   adam_epsilon: 1.0e-8
-  max_grad_norm: 1.0                 # Gradient clipping
-  
+  max_grad_norm: 1.0
+
   # Checkpointing and evaluation
-  eval_strategy: "steps"             # Evaluate every N steps
-  eval_steps: 25                     # Evaluate frequently during first run
-  save_strategy: "steps"             # Save checkpoints every N steps
-  save_steps: 25                     # Save often because Colab sessions can disconnect
-  save_total_limit: 3                # Keep only 3 best checkpoints
-  load_best_model_at_end: true       # Load best checkpoint at end of training
-  metric_for_best_model: "eval_loss" # Use eval loss for model selection
-  
+  eval_strategy: "steps"
+  eval_steps: 25
+  save_strategy: "steps"
+  save_steps: 25
+  save_total_limit: 3
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+
   # Logging
-  logging_steps: 10                  # Log metrics every 10 steps
+  logging_steps: 10
   logging_strategy: "steps"
-  report_to: []                      # Keep Colab run self-contained by default
-  
-  # Distributed training
+  report_to: []
+
+  # Precision - disabled after T4 mixed-precision grad scaler conflicts
+  bf16: false
+  fp16: false
+
+  # Memory — gradient checkpointing trades speed for VRAM
+  gradient_checkpointing: true
+
+  # Distributed / reproducibility
   ddp_find_unused_parameters: false
-  bf16: false                        # T4 Colab commonly uses fp16; script enables bf16 only when supported
-  
-  # Reproducibility
   seed: 42
   dataloader_pin_memory: false
   dataloader_num_workers: 0
-  
-  # Hardware
-  # device_map: "auto"               # Auto place tensors on GPU/CPU
-  # use_cache: false                 # Disable KV cache during training (saves memory)
-
-# Training Dynamics:
-# - Learning rate 1e-4: Standard for LoRA (full fine-tune uses 1e-5 to 5e-5)
-# - Batch size 8: Llama 8B + LoRA + 2048 tokens ≈ 16GB VRAM
-# - 3 epochs: Balance between overfitting and underfitting for instruction tuning
-# - Warmup + linear decay: Standard practice for transformer training
-# - Eval every 50 steps: Early feedback on validation loss (detect overfitting)

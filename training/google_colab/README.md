@@ -45,13 +45,9 @@ llama-roadmap-artifacts/
 2. Select a GPU runtime.
 3. Mount Google Drive.
 4. Install dependencies.
-5. Restart the runtime if Colab asks after dependency installation, then rerun from Cell 1.
-6. Set `HF_TOKEN`.
-7. Run the QLoRA training cell.
-8. Confirm the adapter files are saved under `llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora/`.
-
-## Colab Dependency Note
-
-The notebook uninstalls `torchvision`, `torchaudio`, and `torchtext` before installing Hugging Face training libraries. This project is text-only, and Colab can ship mismatched optional PyTorch packages that trigger `RuntimeError: operator torchvision::nms does not exist` during Transformers imports.
+5. Set `HF_TOKEN`.
+6. Run the QLoRA training cell.
+7. Confirm the adapter files are saved under `llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora/`.
 
 The notebook trains a LoRA adapter for `meta-llama/Llama-3.1-8B-Instruct` using Hugging Face SFT Trainer and the Alpaca-style roadmap coaching dataset.
+

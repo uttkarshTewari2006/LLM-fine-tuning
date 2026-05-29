@@ -10,6 +10,7 @@ What this demonstrates:
 
 - End-to-end LLM fine-tuning workflow from raw seed data to train/validation artifacts.
 - Google Colab QLoRA training setup for `meta-llama/Llama-3.1-8B-Instruct`.
+- Successful free Colab T4 smoke test with 96.9% mean token accuracy.
 - FastAPI + vLLM inference architecture.
 - Docker, Kubernetes, Terraform, Prometheus, Grafana, and GitHub Actions scaffolding.
 - Practical dataset quality work: validation split, random sample review, evaluation prompts, and manifest tracking.
@@ -90,6 +91,32 @@ Training target:
 - Method: QLoRA with Hugging Face SFT Trainer
 - Output: LoRA adapter files such as `adapter_model.safetensors` and `adapter_config.json`
 
+## Smoke Test Results
+
+The first successful Google Colab smoke test trained the Llama 3.1 8B adapter on a free T4 GPU using the generated CS career roadmap dataset.
+
+Run details:
+
+- Training examples: 1,637
+- Epochs: 1
+- Quantization: 4-bit NF4 QLoRA
+- GPU: free Colab T4 with about 15GB VRAM
+- Training loss: 0.096
+- Validation loss: 0.109
+- Mean token accuracy: 96.9%
+
+The validation loss stayed close to the training loss, which is a good early signal for a one-epoch smoke test. It means the adapter learned the response format and coaching behavior without an obvious immediate overfit pattern.
+
+Key challenges solved:
+
+- Colab dependency conflicts from optional `torchvision` imports were fixed by removing text-irrelevant vision/audio packages and restarting the runtime after install.
+- Hugging Face gated model access was fixed by updating token permissions after Meta access approval and moving the token into Colab Secrets.
+- T4 VRAM pressure was reduced by lowering sequence length from 2048 to 1024, enabling gradient checkpointing, using batch size 1, and relying on gradient accumulation.
+- Precision instability on T4 was handled by avoiding bfloat16 assumptions and using conservative training precision.
+- Optimizer and grad-scaler conflicts were resolved by switching from `paged_adamw_8bit` to `adamw_torch`.
+
+See [smoke_test.md](smoke_test.md) for the full run notes and fixes.
+
 ## Dataset
 
 The dataset is Alpaca-style supervised fine-tuning data:
@@ -167,6 +194,6 @@ That artifact can then be served by pointing `VLLM_MODEL` to the final model loc
 
 ## Notes
 
-- The repo includes a complete first-pass training dataset and Colab workflow, but actual model quality still depends on running training and evaluating outputs.
+- The repo includes a complete first-pass training dataset, Colab workflow, and a successful smoke-test run. More evaluation is still needed before treating the adapter as production-ready.
 - The infrastructure is intentionally production-shaped without locking into a specific cloud provider.
 - Terraform currently targets an existing Kubernetes cluster; cloud-specific cluster provisioning should be added once the deployment target is chosen.
