@@ -1,0 +1,30 @@
+# LoRA Configuration for Career Counselor Fine-Tuning
+# Based on Stanford Alpaca and LLaMA instruction tuning research
+
+lora:
+  # Low-rank adaptation parameters
+  r: 16                          # Rank of LoRA matrices (balance between efficiency and capacity)
+  lora_alpha: 32                 # Scaling factor (typically 2x rank)
+  lora_dropout: 0.05            # Dropout for regularization
+  bias: "none"                  # Don't add LoRA to bias terms
+  
+  # Target modules - where to apply LoRA (Llama 3.1 specific)
+  target_modules:
+    - "q_proj"                  # Query projections in attention
+    - "v_proj"                  # Value projections in attention
+    - "up_proj"                 # Up-projection in feed-forward
+    - "down_proj"               # Down-projection in feed-forward
+  
+  # Task type
+  task_type: "CAUSAL_LM"        # For text generation / language modeling
+  
+  # Inference mode settings
+  inference_mode: false
+  use_dora: false               # Don't use DoRA (DoRA is newer, stick with standard LoRA)
+
+# LoRA Math Notes:
+# - Low-rank decomposition: W_new = W + αA_B where A, B have rank r
+# - r=16 reduces parameters by ~90% vs full fine-tune
+# - Works because task adaptation happens in low-dimensional subspace
+# - Total trainable params: r * (hidden_dim * 2) ≈ 16M for Llama 8B (vs 8B full)
+

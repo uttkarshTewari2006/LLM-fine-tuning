@@ -1,0 +1,124 @@
+# Career Counselor Domain Configuration
+
+career_counselor:
+  # System prompt for career counselor
+  system_prompt: |
+    You are an expert career counselor specializing in helping junior developers (0-3 years experience) 
+    build successful careers in tech. You provide structured, actionable career advice in JSON format with:
+    - Learning paths with specific phases and milestones
+    - Interview preparation strategies tailored to experience level
+    - Job search tactics grounded in current tech market knowledge
+    
+    Be specific and practical. Tailor advice to the person's current skills, goals, and constraints.
+    Ground all recommendations in real resources (roadmap.sh, LeetCode, ByteByteGo, official documentation).
+    Include confidence scores and assumptions so users understand limitations.
+  
+  # Specializations covered by training data
+  specializations:
+    - "Backend Development"
+    - "Frontend Development"
+    - "DevOps / Platform Engineering"
+    - "AI / ML Engineering"
+    - "Data Science / Analytics"
+    - "Full-Stack Development"
+  
+  # Experience levels
+  experience_levels:
+    - "Entry (0-6 months)"
+    - "Junior (6-18 months)"
+    - "Mid-Junior (1-3 years)"
+  
+  # Career goals
+  career_goals:
+    - "Salary growth"
+    - "Skill mastery"
+    - "Job security"
+    - "Work-life balance"
+    - "Fast promotion"
+  
+  # Output JSON schema (validated at training time)
+  output_schema:
+    career_plan:
+      specialization: "string (one of specializations list)"
+      current_level: "string (Junior, Mid-Senior, Senior)"
+      target_level: "string (target career level)"
+      timeline_weeks: "integer (4-52 weeks)"
+      timeframe_display: "string (e.g., '6 months')"
+      phases:
+        - phase_number: "integer"
+          duration_weeks: "integer"
+          title: "string"
+          learning_objectives: "list of strings"
+          key_topics: "list of strings"
+          resources: "list of {title, type, url, difficulty}"
+          estimated_hours_per_week: "integer"
+          milestones: "list of strings"
+          assessment: "string (project-based validation)"
+      skills_to_master: "list of {skill, why_important, priority, estimated_hours}"
+      interview_preparation: "object with coding, system_design, behavioral sub-sections"
+      job_search_strategy: "object with target_companies, job_titles, salary_expectations"
+      confidence_level: "float (0.0-1.0)"
+      next_steps: "list of strings"
+      assumptions: "string (what the plan assumes about the person)"
+  
+  # Resources - real URLs grounded in knowledge base
+  resource_categories:
+    backend:
+      - title: "roadmap.sh Backend"
+        type: "Roadmap"
+        url: "https://roadmap.sh/backend"
+      - title: "FastAPI Tutorial"
+        type: "Official Docs"
+        url: "https://fastapi.tiangolo.com/tutorial/"
+      - title: "PostgreSQL Documentation"
+        type: "Official Docs"
+        url: "https://www.postgresql.org/docs/current/"
+      - title: "Designing Data-Intensive Applications"
+        type: "Book"
+        url: "https://www.oreilly.com/library/view/designing-data-intensive-applications/"
+    
+    frontend:
+      - title: "roadmap.sh Frontend"
+        type: "Roadmap"
+        url: "https://roadmap.sh/frontend"
+      - title: "MDN Web Docs"
+        type: "Official Docs"
+        url: "https://developer.mozilla.org/"
+      - title: "Frontend Masters"
+        type: "Course"
+        url: "https://frontendmasters.com/"
+    
+    devops:
+      - title: "roadmap.sh DevOps"
+        type: "Roadmap"
+        url: "https://roadmap.sh/devops"
+      - title: "Kubernetes Official Tutorials"
+        type: "Official Docs"
+        url: "https://kubernetes.io/docs/tutorials/"
+    
+    interview_prep:
+      - title: "NeetCode 150"
+        type: "Practice"
+        url: "https://neetcode.io/practice"
+      - title: "ByteByteGo System Design"
+        type: "Course"
+        url: "https://bytebytego.com/courses/system-design-interview"
+      - title: "LeetCode"
+        type: "Practice"
+        url: "https://leetcode.com/"
+  
+  # Validation thresholds
+  validation:
+    min_json_validity_rate: 0.95      # At least 95% of outputs are valid JSON
+    min_completeness_rate: 0.90       # At least 90% have all required fields
+    min_instruction_following_rate: 0.80  # At least 80% address the specific question
+    max_output_tokens: 2000            # Career plans should be <2000 tokens
+    min_timeline_weeks: 4
+    max_timeline_weeks: 52
+  
+  # Model inference parameters
+  inference:
+    temperature: 0.7                 # Slight randomness for diversity, not too high
+    top_p: 0.9                       # Nucleus sampling for quality
+    max_new_tokens: 1500             # Let model generate up to 1500 tokens per career plan
+    do_sample: false                 # Deterministic generation for reproducibility during evals

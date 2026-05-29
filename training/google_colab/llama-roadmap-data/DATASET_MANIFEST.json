@@ -1,0 +1,120 @@
+{
+  "generated_at": "2026-05-27T20:33:46.013Z",
+  "source_directory": "C:\\Users\\uttka\\OneDrive\\Documents\\Uttkarsh\\codify\\roadmap-platform\\backend\\seed_data",
+  "base_format": "Alpaca instruction/input/output",
+  "target_training": "Hugging Face SFT Trainer with LoRA or QLoRA",
+  "files": {
+    "full_json": "training/data/alpaca/roadmap_alpaca.json",
+    "train_jsonl": "training/data/alpaca/train.jsonl",
+    "validation_jsonl": "training/data/alpaca/validation.jsonl",
+    "random_sample_json": "training/data/alpaca/random_sample.json",
+    "evaluation_prompts_jsonl": "training/data/alpaca/evaluation_prompts.jsonl"
+  },
+  "stats": {
+    "full": {
+      "records": 1857,
+      "empty_input": 549,
+      "empty_input_pct": 29.6,
+      "avg_output_words": 133,
+      "min_output_words": 85,
+      "max_output_words": 234,
+      "categories": {
+        "career_path_comparison": 252,
+        "project_portfolio": 189,
+        "resume_job_search": 378,
+        "instruction_only_roadmap": 315,
+        "clarification_behavior": 144,
+        "interview_prep": 72,
+        "skill_gap_diagnosis": 17,
+        "roadmap_creation": 360,
+        "safety_realism": 90,
+        "roadmap_adaptation": 40
+      }
+    },
+    "train": {
+      "records": 1637,
+      "empty_input": 487,
+      "empty_input_pct": 29.7,
+      "avg_output_words": 132.9,
+      "min_output_words": 86,
+      "max_output_words": 234,
+      "categories": {
+        "career_path_comparison": 222,
+        "project_portfolio": 166,
+        "resume_job_search": 333,
+        "instruction_only_roadmap": 277,
+        "clarification_behavior": 127,
+        "interview_prep": 63,
+        "skill_gap_diagnosis": 9,
+        "roadmap_creation": 317,
+        "safety_realism": 83,
+        "roadmap_adaptation": 40
+      }
+    },
+    "validation": {
+      "records": 220,
+      "empty_input": 62,
+      "empty_input_pct": 28.2,
+      "avg_output_words": 133.2,
+      "min_output_words": 85,
+      "max_output_words": 231,
+      "categories": {
+        "career_path_comparison": 30,
+        "project_portfolio": 23,
+        "resume_job_search": 45,
+        "instruction_only_roadmap": 38,
+        "clarification_behavior": 17,
+        "interview_prep": 9,
+        "skill_gap_diagnosis": 8,
+        "roadmap_creation": 43,
+        "safety_realism": 7
+      }
+    },
+    "random_sample": {
+      "records": 120,
+      "empty_input": 30,
+      "empty_input_pct": 25,
+      "avg_output_words": 126.9,
+      "min_output_words": 85,
+      "max_output_words": 232,
+      "categories": {
+        "career_path_comparison": 16,
+        "skill_gap_diagnosis": 1,
+        "clarification_behavior": 8,
+        "resume_job_search": 32,
+        "project_portfolio": 12,
+        "roadmap_creation": 20,
+        "roadmap_adaptation": 4,
+        "instruction_only_roadmap": 13,
+        "safety_realism": 9,
+        "interview_prep": 5
+      }
+    },
+    "evaluation_prompts": {
+      "records": 80
+    }
+  },
+  "sources": {
+    "roadmaps": [
+      "NeetCode 150",
+      "Data Science 75",
+      "System Design Interviews",
+      "ML Theory Interviews",
+      "ML System Design"
+    ],
+    "knowledge_files": [
+      "01-backend-foundations.md",
+      "02-frontend-foundations.md",
+      "03-devops-platform-engineering.md",
+      "04-full-stack-integration.md",
+      "05-system-design-scalability.md",
+      "06-software-architecture.md",
+      "07-ai-engineer-rag-systems.md"
+    ]
+  },
+  "notes": [
+    "Records are template-generated from local seed data and should be reviewed before an expensive training run.",
+    "Validation is held out by category, not by source only.",
+    "Instruction-only records are included to match no-input inference prompts."
+  ]
+}
