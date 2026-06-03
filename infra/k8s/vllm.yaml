@@ -18,11 +18,25 @@ spec:
           image: vllm/vllm-openai:latest
           args:
             - --model
-            - /models/fine-tuned-llama
+            - meta-llama/Llama-3.1-8B-Instruct
             - --host
             - 0.0.0.0
             - --port
             - "8000"
+            - --enable-lora
+            - --lora-modules
+            - fine-tuned-llama=/models/llama-3.1-8b-roadmap-lora
+          env:
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: huggingface-token
+                  key: token
+            - name: HUGGING_FACE_HUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: huggingface-token
+                  key: token
           ports:
             - containerPort: 8000
           readinessProbe:
@@ -57,4 +71,3 @@ spec:
   ports:
     - port: 8000
       targetPort: 8000
-

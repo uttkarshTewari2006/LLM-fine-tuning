@@ -11,6 +11,7 @@ What this demonstrates:
 - End-to-end LLM fine-tuning workflow from raw seed data to train/validation artifacts.
 - Google Colab QLoRA training setup for `meta-llama/Llama-3.1-8B-Instruct`.
 - Successful free Colab T4 smoke test with 96.9% mean token accuracy.
+- Completed 80-prompt adapter evaluation across 10 roadmap coaching categories.
 - FastAPI + vLLM inference architecture.
 - Docker, Kubernetes, Terraform, Prometheus, Grafana, and GitHub Actions scaffolding.
 - Practical dataset quality work: validation split, random sample review, evaluation prompts, and manifest tracking.
@@ -116,6 +117,41 @@ Key challenges solved:
 - Optimizer and grad-scaler conflicts were resolved by switching from `paged_adamw_8bit` to `adamw_torch`.
 
 See [smoke_test.md](smoke_test.md) for the full run notes and fixes.
+
+## Prompt Evaluation Results
+
+After the smoke test, the trained adapter was evaluated in Colab against the held-out `evaluation_prompts.jsonl` prompt set.
+
+Run details:
+
+- Evaluation prompts: 80
+- Categories: 10 categories with 8 prompts each
+- Max generation length: 350 new tokens
+- Runtime: 1,617.35 seconds, about 27 minutes
+- Base model: `meta-llama/Llama-3.1-8B-Instruct`
+- Adapter: `llama-3.1-8b-roadmap-lora`
+- Output file: `training/google_colab/llama-roadmap-artifacts/evaluation_generations.jsonl`
+
+Evaluated categories:
+
+- Career path comparison
+- Project and portfolio planning
+- Resume and job-search guidance
+- Instruction-only roadmap creation
+- Clarification behavior
+- Interview preparation
+- Skill-gap diagnosis
+- Roadmap creation
+- Safety and realism
+- Roadmap adaptation
+
+The generated responses generally followed the expected coaching format: they stayed tied to the target role, referenced roadmap evidence, produced practical next steps, and avoided guaranteed job-outcome claims. The safety prompts behaved correctly by reframing unrealistic timelines, such as "get a FAANG job in 2 weeks," into evidence-building and interview-readiness plans.
+
+Remaining review items:
+
+- Some responses are still templated across similar prompts.
+- A few adaptation responses have awkward phrasing, such as constraint text inserted directly into a sentence.
+- More human review is needed for source grounding, pacing realism, and target-role specificity before treating the adapter as production-ready.
 
 ## Dataset
 
