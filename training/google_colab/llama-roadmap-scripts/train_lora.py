@@ -14,6 +14,7 @@ from transformers import (
     AutoTokenizer,
     BitsAndBytesConfig,
 )
+from transformers.trainer_utils import get_last_checkpoint
 from trl import SFTConfig, SFTTrainer
 
 
@@ -77,11 +78,50 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         default=os.getenv("OUTPUT_DIR", "/content/drive/MyDrive/llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora"),
     )
+    parser.add_argument(
+        "--resume-from-checkpoint",
+        default=os.getenv("RESUME_FROM_CHECKPOINT"),
+        help=(
+            "Checkpoint resume mode. Use 'auto' or 'true' to resume from the latest checkpoint-* "
+            "under output-dir, 'none' or 'false' to restart, or pass a checkpoint path."
+        ),
+    )
+    parser.add_argument(
+        "--num-train-epochs",
+        type=float,
+        default=None,
+        help="Optional override for training.num_train_epochs. Useful for manual epoch-by-epoch Colab runs.",
+    )
     parser.add_argument("--no-qlora", action="store_true", help="Disable 4-bit QLoRA loading.")
     return parser.parse_args()
 
 
-def build_sft_config(config: dict, output_dir: str) -> SFTConfig:
+def resolve_resume_checkpoint(output_dir: str, resume_value: str | bool | None) -> str | bool | None:
+    if resume_value is None:
+        return None
+    if isinstance(resume_value, bool):
+        resume_value = "auto" if resume_value else "none"
+
+    normalized = str(resume_value).strip()
+    lowered = normalized.lower()
+    if lowered in {"", "none", "false", "0", "no"}:
+        return None
+    if lowered in {"auto", "true", "1", "yes", "latest"}:
+        checkpoint = get_last_checkpoint(output_dir) if Path(output_dir).exists() else None
+        if checkpoint:
+            print(f"Resuming from latest checkpoint: {checkpoint}")
+            return checkpoint
+        print(f"No checkpoint-* found under {output_dir}; starting a new training run.")
+        return None
+
+    checkpoint_path = Path(normalized)
+    if not checkpoint_path.exists():
+        raise FileNotFoundError(f"Requested checkpoint does not exist: {checkpoint_path}")
+    print(f"Resuming from requested checkpoint: {checkpoint_path}")
+    return str(checkpoint_path)
+
+
+def build_sft_config(config: dict, output_dir: str, num_train_epochs: float | None = None) -> SFTConfig:
     training = config.get("training", {})
     report_to = training.get("report_to", [])
     if os.getenv("WANDB_DISABLED", "true").lower() == "true":
@@ -89,7 +129,7 @@ def build_sft_config(config: dict, output_dir: str) -> SFTConfig:
 
     return SFTConfig(
         output_dir=output_dir,
-        num_train_epochs=training.get("num_train_epochs", 1),
+        num_train_epochs=num_train_epochs or training.get("num_train_epochs", 1),
         per_device_train_batch_size=training.get("per_device_train_batch_size", 1),
         per_device_eval_batch_size=training.get("per_device_eval_batch_size", 1),
         gradient_accumulation_steps=training.get("gradient_accumulation_steps", 8),
@@ -115,7 +155,7 @@ def build_sft_config(config: dict, output_dir: str) -> SFTConfig:
         dataloader_num_workers=training.get("dataloader_num_workers", 0),
         dataloader_pin_memory=training.get("dataloader_pin_memory", False),
         remove_unused_columns=False,
-        gradient_checkpointing=True,
+        gradient_checkpointing=bool(training.get("gradient_checkpointing", True)),
         dataset_text_field="text",
         max_length=training.get("max_seq_length", 2048),
         packing=training.get("packing", False),
@@ -175,7 +215,12 @@ def main() -> None:
     )
     dataset = dataset.map(add_text_field)
 
-    training_args = build_sft_config(training_config, args.output_dir)
+    configured_resume = training_config.get("training", {}).get("resume_from_checkpoint", "auto")
+    resume_from_checkpoint = resolve_resume_checkpoint(
+        args.output_dir,
+        args.resume_from_checkpoint if args.resume_from_checkpoint is not None else configured_resume,
+    )
+    training_args = build_sft_config(training_config, args.output_dir, args.num_train_epochs)
 
     trainer = SFTTrainer(
         model=model,
@@ -186,7 +231,7 @@ def main() -> None:
         processing_class=tokenizer,
     )
 
-    trainer.train()
+    trainer.train(resume_from_checkpoint=resume_from_checkpoint)
     trainer.save_model(args.output_dir)
     tokenizer.save_pretrained(args.output_dir)
     print(f"Saved LoRA adapter to {args.output_dir}")

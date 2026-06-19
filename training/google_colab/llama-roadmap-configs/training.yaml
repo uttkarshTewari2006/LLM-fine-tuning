@@ -10,7 +10,7 @@ training:
   packing: false                     # disabled — packing + LoRA + gradient checkpointing can OOM on T4
 
   # Training loop parameters
-  num_train_epochs: 1                # single pass smoke test
+  num_train_epochs: 5                # full Colab run; lower to 3 if quota/session limits require it
   per_device_train_batch_size: 1     # minimum to stay within 15GB VRAM
   per_device_eval_batch_size: 1
   gradient_accumulation_steps: 16   # doubled to keep effective batch size at 16
@@ -30,10 +30,10 @@ training:
 
   # Checkpointing and evaluation
   eval_strategy: "steps"
-  eval_steps: 25
+  eval_steps: 100
   save_strategy: "steps"
-  save_steps: 25
-  save_total_limit: 3
+  save_steps: 100                   # frequent durable Drive checkpoints for interrupted Colab sessions
+  save_total_limit: 10              # keep enough checkpoints for manual epoch-by-epoch recovery
   load_best_model_at_end: true
   metric_for_best_model: "eval_loss"
 
@@ -41,6 +41,9 @@ training:
   logging_steps: 10
   logging_strategy: "steps"
   report_to: []
+
+  # Resume behavior
+  resume_from_checkpoint: "auto"     # auto-detect latest checkpoint-* under output_dir
 
   # Precision - disabled after T4 mixed-precision grad scaler conflicts
   bf16: false

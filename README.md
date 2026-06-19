@@ -12,8 +12,7 @@ What this demonstrates:
 
 - End-to-end LLM fine-tuning workflow from raw seed data to train/validation artifacts.
 - Google Colab QLoRA training setup for `meta-llama/Llama-3.1-8B-Instruct`.
-- Successful free Colab T4 smoke test with 96.9% mean token accuracy.
-- Completed 80-prompt adapter evaluation across 10 roadmap coaching categories.
+- Completed Colab adapter evaluation across 80 held-out roadmap coaching prompts.
 - FastAPI + vLLM inference architecture.
 - Docker, Kubernetes, Terraform, Prometheus, Grafana, and GitHub Actions scaffolding.
 - Practical dataset quality work: validation split, random sample review, evaluation prompts, and manifest tracking.
@@ -94,47 +93,21 @@ Training target:
 - Method: QLoRA with Hugging Face SFT Trainer
 - Output: LoRA adapter files such as `adapter_model.safetensors` and `adapter_config.json`
 
-## Smoke Test Results
+## Evaluation Results
 
-The first successful Google Colab smoke test trained the Llama 3.1 8B adapter on a free T4 GPU using the generated CS career roadmap dataset.
-
-Run details:
-
-- Training examples: 1,637
-- Epochs: 1
-- Quantization: 4-bit NF4 QLoRA
-- GPU: free Colab T4 with about 15GB VRAM
-- Training loss: 0.096
-- Validation loss: 0.109
-- Mean token accuracy: 96.9%
-
-The validation loss stayed close to the training loss, which is a good early signal for a one-epoch smoke test. It means the adapter learned the response format and coaching behavior without an obvious immediate overfit pattern.
-
-Key challenges solved:
-
-- Colab dependency conflicts from optional `torchvision` imports were fixed by removing text-irrelevant vision/audio packages and restarting the runtime after install.
-- Hugging Face gated model access was fixed by updating token permissions after Meta access approval and moving the token into Colab Secrets.
-- T4 VRAM pressure was reduced by lowering sequence length from 2048 to 1024, enabling gradient checkpointing, using batch size 1, and relying on gradient accumulation.
-- Precision instability on T4 was handled by avoiding bfloat16 assumptions and using conservative training precision.
-- Optimizer and grad-scaler conflicts were resolved by switching from `paged_adamw_8bit` to `adamw_torch`.
-
-See [smoke_test.md](smoke_test.md) for the full run notes and fixes.
-
-## Prompt Evaluation Results
-
-After the smoke test, the trained adapter was evaluated in Colab against the held-out `evaluation_prompts.jsonl` prompt set.
+The trained adapter was evaluated in Colab against the held-out `evaluation_prompts.jsonl` prompt set. The benchmark artifact stores fine-tuned adapter generations for all 80 prompts.
 
 Run details:
 
 - Evaluation prompts: 80
 - Categories: 10 categories with 8 prompts each
 - Max generation length: 350 new tokens
-- Runtime: 1,617.35 seconds, about 27 minutes
+- Runtime: 1,559.27 seconds, about 26 minutes
 - Base model: `meta-llama/Llama-3.1-8B-Instruct`
-- Adapter: `llama-3.1-8b-roadmap-lora`
+- Adapter: `training/google_colab/llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora`
 - Output file: `training/google_colab/llama-roadmap-artifacts/evaluation_generations.jsonl`
 
-Cherry-picked held-out generations are summarized in [training/google_colab/RESULTS.md](training/google_colab/RESULTS.md).
+Cherry-picked held-out generations and current evaluation limitations are summarized in [training/google_colab/RESULTS.md](training/google_colab/RESULTS.md). The Colab folder layout and training flow are documented in [training/google_colab/README.md](training/google_colab/README.md).
 
 Evaluated categories:
 
@@ -151,11 +124,14 @@ Evaluated categories:
 
 The generated responses generally followed the expected coaching format: they stayed tied to the target role, referenced roadmap evidence, produced practical next steps, and avoided guaranteed job-outcome claims. The safety prompts behaved correctly by reframing unrealistic timelines, such as "get a FAANG job in 2 weeks," into evidence-building and interview-readiness plans.
 
+Important limitation: this evaluation saved adapter generations only. It did not persist raw base-model generations, so the current results should not be presented as a measured base-vs-adapter win. A defensible comparison requires rerunning the same held-out prompts once with the base model alone and once with the LoRA adapter loaded, then saving both outputs in the same JSONL records.
+
 Remaining review items:
 
 - Some responses are still templated across similar prompts.
 - A few adaptation responses have awkward phrasing, such as constraint text inserted directly into a sentence.
 - More human review is needed for source grounding, pacing realism, and target-role specificity before treating the adapter as production-ready.
+- The next benchmark should fill in measured base-model outputs for direct comparison.
 
 ## Dataset
 
@@ -234,6 +210,6 @@ That artifact can then be served by pointing `VLLM_MODEL` to the final model loc
 
 ## Notes
 
-- The repo includes a complete first-pass training dataset, Colab workflow, and a successful smoke-test run. More evaluation is still needed before treating the adapter as production-ready.
+- The repo includes a complete first-pass training dataset, Colab workflow, and held-out adapter evaluation. More evaluation is still needed before treating the adapter as production-ready.
 - The infrastructure is intentionally production-shaped without locking into a specific cloud provider.
 - Terraform currently targets an existing Kubernetes cluster; cloud-specific cluster provisioning should be added once the deployment target is chosen.

@@ -91,8 +91,16 @@ For Colab Free, prefer QLoRA settings in the training script once implemented:
 - 4-bit quantization.
 - small batch size,
 - gradient accumulation,
-- checkpoint saves every few hundred steps,
-- resume-from-checkpoint support.
+- checkpoint saves every 100 steps to Google Drive,
+- automatic latest-checkpoint resume support.
+
+The current Colab bundle is configured for a full 5-epoch QLoRA run in `training.yaml`. If free Colab disconnects, start a new GPU runtime, mount Drive, reinstall dependencies if needed, run the fresh-runtime setup cell, and run the training command again. The script reads all paths from Drive and resumes from the newest `checkpoint-*` under:
+
+```text
+/content/drive/MyDrive/llama-roadmap-artifacts/llama-3.1-8b-roadmap-lora
+```
+
+For manual epoch-by-epoch progress, rerun the same command with `--num-train-epochs 1`, then `2`, then `3`, up to `5`. Because the trainer resumes from the saved checkpoint state, each new session continues instead of restarting.
 
 ## Kaggle Notebooks workflow
 
@@ -212,7 +220,8 @@ python /content/drive/MyDrive/llama-roadmap-scripts/train_lora.py \
   --lora-config /content/drive/MyDrive/llama-roadmap-configs/lora.yaml \
   --training-config /content/drive/MyDrive/llama-roadmap-configs/training.yaml \
   --domain-config /content/drive/MyDrive/llama-roadmap-configs/domain_config.yaml \
-  --output-dir "$OUTPUT_DIR"
+  --output-dir "$OUTPUT_DIR" \
+  --resume-from-checkpoint auto
 ```
 
 Optional adapter merge:
