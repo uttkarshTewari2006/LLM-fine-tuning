@@ -1,5 +1,7 @@
 # Fine-Tuned Llama Career Roadmap Platform
 
+[![CI](https://github.com/uttkarshTewari2006/CS-career-assistant-LLM-fine-tuning/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/uttkarshTewari2006/CS-career-assistant-LLM-fine-tuning/actions/workflows/ci-cd.yml)
+
 ## TL;DR
 
 This project builds a custom AI career coach for computer science students. It takes curated roadmap and learning-path data, turns it into supervised fine-tuning examples, trains a Llama 3.1 adapter in Google Colab, and serves the resulting model behind a production-style API.
@@ -131,6 +133,8 @@ Run details:
 - Base model: `meta-llama/Llama-3.1-8B-Instruct`
 - Adapter: `llama-3.1-8b-roadmap-lora`
 - Output file: `training/google_colab/llama-roadmap-artifacts/evaluation_generations.jsonl`
+
+Cherry-picked held-out generations are summarized in [training/google_colab/RESULTS.md](training/google_colab/RESULTS.md).
 
 Evaluated categories:
 
